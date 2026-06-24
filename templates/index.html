@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Link to Custom Vanilla CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%25233b82f6'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z'/%3E%3C/svg%3E">
+</head>
+<body class="dark-theme">
+    <!-- Background elements for visual richness -->
+    <div class="glass-bg-glow glow-1"></div>
+    <div class="glass-bg-glow glow-2"></div>
+    <div class="glass-bg-glow glow-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation & Filters -->
+        <aside class="sidebar">
+            <div class="brand">
+                <svg class="brand-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#brandGrad)" />
+                    <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="url(#brandGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <defs>
+                        <linearGradient id="brandGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#3b82f6"/>
+                            <stop offset="1" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="brand-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Hub</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Search</h3>
+                <div class="search-box">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search updates..." autocomplete="off">
+                    <button id="search-clear-btn" class="search-clear" style="display:none;">&times;</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Categories</h3>
+                <div class="filter-group" id="category-filters">
+                    <button class="filter-btn active" data-type="all">
+                        <span class="dot all-dot"></span> All Updates
+                    </button>
+                    <button class="filter-btn" data-type="Feature">
+                        <span class="dot feature-dot"></span> Features
+                    </button>
+                    <button class="filter-btn" data-type="Announcement">
+                        <span class="dot announcement-dot"></span> Announcements
+                    </button>
+                    <button class="filter-btn" data-type="Issue">
+                        <span class="dot issue-dot"></span> Issues
+                    </button>
+                    <button class="filter-btn" data-type="Deprecation">
+                        <span class="dot deprecation-dot"></span> Deprecations
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Time Horizon</h3>
+                <div class="filter-group" id="time-filters">
+                    <button class="filter-btn active" data-time="all">All-time</button>
+                    <button class="filter-btn" data-time="7">Last 7 days</button>
+                    <button class="filter-btn" data-time="30">Last 30 days</button>
+                    <button class="filter-btn" data-time="90">Last 90 days</button>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="theme-info">
+                    <p>Google Cloud Feeds</p>
+                    <span class="api-status online">API Stable</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Header Bar -->
+            <header class="header">
+                <div class="header-left">
+                    <h2>Release Notes Explorer</h2>
+                    <p class="subtitle">Real-time changelog and product announcements directly from BigQuery</p>
+                </div>
+                <div class="header-right">
+                    <div class="sync-status">
+                        <span class="pulse-indicator"></span>
+                        <span id="last-sync-time">Syncing...</span>
+                    </div>
+                    <button id="refresh-btn" class="btn btn-primary" title="Force refresh release notes">
+                        <svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard Stats Grid -->
+            <section class="stats-row">
+                <div class="stat-card" data-stat-type="all">
+                    <div class="stat-icon-wrapper all-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="stat-count-all">0</h3>
+                        <p>Total Pulled</p>
+                    </div>
+                </div>
+
+                <div class="stat-card" data-stat-type="Feature">
+                    <div class="stat-icon-wrapper feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2Z"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="stat-count-feature">0</h3>
+                        <p>Features</p>
+                    </div>
+                </div>
+
+                <div class="stat-card" data-stat-type="Announcement">
+                    <div class="stat-icon-wrapper announcement-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="stat-count-announcement">0</h3>
+                        <p>Announcements</p>
+                    </div>
+                </div>
+
+                <div class="stat-card" data-stat-type="Issue">
+                    <div class="stat-icon-wrapper issue-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="stat-count-issue">0</h3>
+                        <p>Issues / Fixes</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Control Bar (Sorting & Display Mode) -->
+            <div class="control-bar">
+                <div class="active-filters-info" id="active-filters-display">
+                    Showing all updates
+                </div>
+                <div class="control-actions">
+                    <div class="sort-selector">
+                        <span>Sort:</span>
+                        <select id="sort-select">
+                            <option value="desc">Newest First</option>
+                            <option value="asc">Oldest First</option>
+                        </select>
+                    </div>
+                    <div class="view-toggle">
+                        <button id="view-grid" class="view-btn active" title="Grid View">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                        </button>
+                        <button id="view-list" class="view-btn" title="List View">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="8" y1="6" x2="21" y2="6"></line>
+                                <line x1="8" y1="12" x2="21" y2="12"></line>
+                                <line x1="8" y1="18" x2="21" y2="18"></line>
+                                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Feed Area -->
+            <section class="feed-section">
+                <!-- Loader -->
+                <div id="loader" class="loader-container">
+                    <div class="cyber-spinner"></div>
+                    <p>Fetching the latest release notes...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="error-container" style="display: none;">
+                    <div class="error-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <h3>Sync Failed</h3>
+                    <p id="error-message">We couldn't connect to the release feed. Check your connection and try again.</p>
+                    <button id="retry-btn" class="btn btn-secondary">Retry Sync</button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-container" style="display: none;">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                    <h3>No release notes match your criteria</h3>
+                    <p>Try modifying your search keywords, clearing your filters, or broadening your time horizon.</p>
+                    <button id="clear-filters-btn" class="btn btn-secondary">Reset Filters</button>
+                </div>
+
+                <!-- Release Notes Container -->
+                <div id="feed-container" class="feed-grid" style="display: none;">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Back to Top Button -->
+    <button id="back-to-top" class="back-to-top-btn" title="Back to Top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">Link copied to clipboard!</div>
+
+    <!-- Main JavaScript Application -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
